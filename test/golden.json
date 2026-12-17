@@ -1,0 +1,172 @@
+{
+  "unixNow": 1794000000,
+  "cases": [
+    {
+      "name": "Unicode reserve",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://api-free.deepl.com",
+          "apiKey": "test:fx",
+          "action": "translate",
+          "requestBody": {
+            "text": [
+              "a🙂",
+              "好"
+            ],
+            "target_lang": "DE",
+            "context": "free"
+          }
+        }
+      ],
+      "expected": {
+        "characters": 3
+      }
+    },
+    {
+      "name": "middle gateway",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://example.org",
+          "apiKey": "gateway",
+          "action": "translate",
+          "requestBody": {
+            "text": [
+              "a🙂",
+              "好"
+            ],
+            "target_lang": "DE",
+            "context": "free"
+          },
+          "authHeader": "Bearer gateway",
+          "upstream": {
+            "kind": "new_api"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://example.org/byaiden_deepl/v2/translate",
+        "headers": {
+          "Authorization": "Bearer gateway",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "text": [
+            "a🙂",
+            "好"
+          ],
+          "target_lang": "DE",
+          "context": "free",
+          "show_billed_characters": true
+        },
+        "action": "translate",
+        "method": "POST"
+      }
+    },
+    {
+      "name": "settlement",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "baseUrl": "https://api-free.deepl.com",
+          "apiKey": "test:fx",
+          "action": "translate",
+          "requestBody": {
+            "text": [
+              "a🙂",
+              "好"
+            ],
+            "target_lang": "DE",
+            "context": "free"
+          }
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "translations": [
+            {
+              "billed_characters": 1
+            },
+            {
+              "billed_characters": 1
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "characters": 2
+      }
+    },
+    {
+      "name": "public id",
+      "hook": "native",
+      "args": [
+        {},
+        {
+          "task_id": "task_public",
+          "data": {
+            "document_key": "hidden"
+          }
+        }
+      ],
+      "expected": {
+        "document_id": "task_public",
+        "status": "queued"
+      },
+      "member": "created"
+    },
+    {
+      "name": "document floor",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "taskId": "demo",
+              "state": {
+                "min": 50000,
+                "max": 5000000
+              }
+            }
+          ]
+        },
+        {
+          "status": "done",
+          "document_id": "demo",
+          "billed_characters": 2
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "demo",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "data": {
+            "status": "done",
+            "billed_characters": 50000
+          }
+        }
+      ]
+    },
+    {
+      "name": "reject empty batch",
+      "hook": "native",
+      "member": "translate",
+      "args": [
+        {
+          "body": {
+            "kind": "json",
+            "value": {
+              "text": [],
+              "target_lang": "DE",
+              "context": "free"
+            }
+          }
+        }
+      ],
+      "expectedError": "nonempty"
+    }
+  ]
+}
